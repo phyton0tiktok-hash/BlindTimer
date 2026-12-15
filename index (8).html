@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GET DROP — Winter Pro</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif;user-select:none}
+body{background:radial-gradient(circle at top,#14315c,#061121 82%);color:#fff;min-height:100vh;padding-bottom:76px;overflow-x:hidden}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+header{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(6,17,33,.95);border-bottom:1px solid rgba(0,210,255,.25)}
+.logo{font-weight:900;font-size:18px;color:#00d2ff;cursor:pointer}
+.lvl-badge{font-size:11px;background:rgba(255,215,0,.15);border:1px solid #ffd700;color:#ffd700;padding:2px 7px;border-radius:10px;margin-left:6px}
+.row{display:flex;align-items:center;gap:6px}
+.bal{background:rgba(0,210,255,.15);border:1px solid #00d2ff;padding:5px 10px;border-radius:16px;font-weight:700;font-size:13px}
+.ic-btn{background:#122847;border:1px solid rgba(255,255,255,.2);color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer}
+.live-bar{position:relative;z-index:10;background:rgba(5,14,28,.9);border-bottom:1px solid rgba(255,255,255,.08);padding:6px 10px;display:flex;gap:8px;overflow:hidden;font-size:11px;white-space:nowrap}
+.live-tag{background:rgba(16,36,66,.95);padding:3px 8px;border-radius:8px;border-left:3px solid #00d2ff;animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+main{position:relative;z-index:5;max-width:480px;margin:0 auto;padding:12px}
+.sec{display:none}.sec.act{display:block}
+h2{font-size:16px;margin-bottom:10px;color:#dff6ff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:rgba(16,36,66,.9);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px;text-align:center;cursor:pointer}
+.card.wide{grid-column:span 2;border-color:#ffd700}
+.btn{width:100%;padding:11px;border:none;border-radius:11px;font-weight:800;font-size:13px;cursor:pointer;color:#fff;background:linear-gradient(90deg,#0095ff,#00d2ff);margin-top:8px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.grn{background:linear-gradient(90deg,#00b248,#00e676);color:#041c0d}
+.btn.red{background:#ff3d71}
+.btn.sec-b{background:rgba(255,255,255,.12)}
+input,select{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(0,210,255,.4);background:#071324;color:#fff;font-size:14px;outline:none}
+.modal{display:none;position:fixed;inset:0;z-index:50;background:rgba(4,10,20,.92);padding:16px;align-items:center;justify-content:center}
+.modal.act{display:flex}
+.m-box{width:100%;max-width:420px;background:#0d213f;border:1px solid #00d2ff;border-radius:18px;padding:16px;text-align:center;max-height:90vh;overflow-y:auto}
+.r-win{position:relative;height:94px;background:#061020;border-radius:10px;overflow:hidden;margin:10px 0;border:2px solid #1e3f70}
+.r-pin{position:absolute;top:0;bottom:0;left:50%;width:3px;background:#ffd700;z-index:5}
+.r-trk{display:flex;height:100%;align-items:center}
+.r-it{flex:0 0 82px;height:82px;margin:0 4px;background:#10284b;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-bottom:3px solid #90a4ae;font-size:10px}
+.crash-box{position:relative;height:165px;background:linear-gradient(180deg,#08172e,#102b52);border:1px solid rgba(0,210,255,.35);border-radius:14px;overflow:hidden;margin-bottom:10px;display:flex;align-items:center;justify-content:center}
+.crash-mult{font-size:38px;font-weight:900;z-index:2;text-shadow:0 0 18px rgba(0,210,255,.5)}
+#sled{position:absolute;left:18px;bottom:18px;font-size:34px;transition:transform .08s linear}
+.hist{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;padding-bottom:2px}
+.h-tag{padding:3px 8px;border-radius:8px;font-size:11px;font-weight:700;background:rgba(255,255,255,.1);flex-shrink:0}
+.mines-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
+.mine-cell{aspect-ratio:1;background:#132e57;border:1px solid rgba(0,210,255,.3);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;font-weight:800}
+.mine-cell.safe{background:rgba(0,230,118,.2);border-color:#00e676}
+.mine-cell.boom{background:rgba(255,61,113,.25);border-color:#ff3d71}
+.wheel-wrap{position:relative;width:180px;height:180px;margin:6px auto 12px}
+.wheel{width:100%;height:100%;border-radius:50%;border:3px solid #244a80;display:flex;align-items:center;justify-content:center}
+.w-in{width:124px;height:124px;border-radius:50%;background:#0a1930;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.w-spin{position:absolute;inset:-5px;border-radius:50%;pointer-events:none}
+.w-ptr{position:absolute;top:-5px;left:50%;transform:translateX(-50%);border-left:9px solid transparent;border-right:9px solid transparent;border-top:16px solid #ffd700}
+.inv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.inv-it{background:rgba(16,36,66,.9);border-radius:10px;padding:8px 4px;text-align:center;border-bottom:3px solid #90a4ae;font-size:11px;cursor:pointer}
+.inv-it.picked{outline:2px solid #00e676;background:#153663}
+.quest-row{background:rgba(16,36,66,.88);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(6,17,33,.97);border-top:1px solid rgba(0,210,255,.2);display:flex;padding:6px 2px 9px}
+.nb{flex:1;background:none;border:none;color:#8fa8c8;font-size:10px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.nb.act{color:#00d2ff}
+#toast{position:fixed;top:92px;left:50%;transform:translateX(-50%);background:#102a4e;border:1px solid #00d2ff;padding:8px 16px;border-radius:10px;font-size:13px;font-weight:700;z-index:100;display:none;text-align:center}
+.adm-sec{background:rgba(7,19,36,.75);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px;margin-top:10px;text-align:left}
+.adm-sec h4{font-size:12px;color:#00d2ff;margin-bottom:6px;text-transform:uppercase}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div id="toast"></div>
+
+<header>
+  <div class="row" onclick="tapLogo()">
+    <span class="logo">❄️ GET DROP</span>
+    <span class="lvl-badge" id="lvl-badge">LVL 1</span>
+  </div>
+  <div class="row">
+    <div class="bal">🪙 <span id="bal">1 000</span></div>
+    <button class="ic-btn" id="snd-btn" onclick="toggleSnd()">🔇</button>
+  </div>
+</header>
+
+<div class="live-bar" id="live-bar"></div>
+
+<main>
+  <!-- КЕЙСЫ -->
+  <section id="s-cases" class="sec act">
+    <h2>🎁 Зимние кейсы</h2>
+    <div class="grid" id="cases-list"></div>
+  </section>
+
+  <!-- ИГРЫ: СНЕГОХОД + ЛЕДЯНЫЕ МИНЫ -->
+  <section id="s-games" class="sec">
+    <div class="row" style="margin-bottom:10px">
+      <button class="btn" id="g-crash" style="margin:0" onclick="setGameMode('crash')">🛷 Снегоход</button>
+      <button class="btn sec-b" id="g-mines" style="margin:0" onclick="setGameMode('mines')">💣 Ледяные мины</button>
+    </div>
+
+    <!-- Режим 1: Снегоход -->
+    <div id="game-crash-box">
+      <div class="hist" id="crash-hist"></div>
+      <div class="crash-box">
+        <div class="crash-mult" id="c-mult">1.00x</div>
+        <div id="sled">🛷</div>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <input type="number" id="c-bet" value="100" min="10">
+        <button class="btn sec-b" style="width:65px;margin:0" onclick="halfBet('c-bet')">1/2</button>
+        <button class="btn sec-b" style="width:65px;margin:0" onclick="maxBet('c-bet')">MAX</button>
+      </div>
+      <button class="btn grn" id="c-btn" onclick="crashAction()">ПОЕХАЛИ</button>
+    </div>
+
+    <!-- Режим 2: Ледяные мины 5x5 -->
+    <div id="game-mines-box" style="display:none">
+      <div class="card" style="padding:8px;margin-bottom:8px;cursor:default">
+        <div style="font-size:12px;color:#8fa8c8">Множитель: <b id="m-mult" style="color:#00e676">1.00x</b> • Выигрыш: <b id="m-win" style="color:#ffd700">0 🪙</b></div>
+      </div>
+      <div class="mines-grid" id="mines-grid"></div>
+      <div class="row" style="margin-bottom:8px">
+        <input type="number" id="m-bet" value="100" min="10" placeholder="Ставка">
+        <select id="m-traps" style="width:110px">
+          <option value="3">3 мины</option>
+          <option value="5" selected>5 мин</option>
+          <option value="8">8 мин</option>
+          <option value="12">12 мин</option>
+        </select>
+        <button class="btn sec-b" style="width:65px;margin:0" onclick="maxBet('m-bet')">MAX</button>
+      </div>
+      <button class="btn grn" id="m-btn" onclick="minesAction()">НАЧАТЬ ИГРУ</button>
+    </div>
+  </section>
+
+  <!-- АПГРЕЙД + КОНТРАКТ -->
+  <section id="s-upg" class="sec">
+    <div class="row" style="margin-bottom:10px">
+      <button class="btn" id="m-item" style="margin:0" onclick="setUpgMode('item')">⚡ Предмет</button>
+      <button class="btn sec-b" id="m-coin" style="margin:0" onclick="setUpgMode('coin')">🪙 Монеты</button>
+      <button class="btn sec-b" id="m-craft" style="margin:0" onclick="setUpgMode('craft')">🧪 Контракт</button>
+    </div>
+
+    <div id="wheel-area">
+      <div class="wheel-wrap">
+        <div class="wheel" id="w-bg"><div class="w-in"><b style="font-size:22px" id="w-pct">50%</b><span style="font-size:10px;color:#8fa8c8">ШАНС</span></div></div>
+        <div class="w-spin" id="w-spin"><div class="w-ptr"></div></div>
+      </div>
+    </div>
+
+    <div id="u-item-box">
+      <div class="grid" style="margin-bottom:8px">
+        <div class="card" id="slot-a" onclick="openSel('a')">➕ Ваш предмет</div>
+        <div class="card" id="slot-b" onclick="openSel('b')">🎯 Цель</div>
+      </div>
+      <button class="btn" id="u-item-btn" onclick="runItemUpg()" disabled>УЛУЧШИТЬ</button>
+    </div>
+
+    <div id="u-coin-box" style="display:none">
+      <div class="row" style="margin-bottom:8px">
+        <input type="number" id="u-bet" value="100" min="10">
+        <button class="btn sec-b" style="width:70px;margin:0" onclick="maxBet('u-bet')">MAX</button>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn" id="x15" style="margin:0" onclick="setMult(1.5)">x1.5</button>
+        <button class="btn sec-b" id="x2" style="margin:0" onclick="setMult(2)">x2</button>
+        <button class="btn sec-b" id="x3" style="margin:0" onclick="setMult(3)">x3</button>
+      </div>
+      <button class="btn grn" id="u-coin-btn" onclick="runCoinUpg()">КРУТИТЬ</button>
+    </div>
+
+    <div id="u-craft-box" style="display:none">
+      <div class="card" style="margin-bottom:8px;cursor:default">
+        <div style="font-size:12px;color:#8fa8c8">Выберите 3–5 предметов из инвентаря:</div>
+        <div style="font-size:15px;font-weight:800;margin-top:4px">Выбрано: <span id="cr-cnt">0</span>/5 • Сумма: <span id="cr-sum" style="color:#ffd700">0</span> 🪙</div>
+      </div>
+      <div class="inv-grid" id="craft-grid" style="max-height:210px;overflow-y:auto;margin-bottom:8px"></div>
+      <button class="btn grn" id="cr-btn" onclick="runContract()" disabled>ПОДПИСАТЬ КОНТРАКТ</button>
+    </div>
+  </section>
+
+  <!-- ИНВЕНТАРЬ -->
+  <section id="s-inv" class="sec">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <h2 style="margin:0">🎒 Инвентарь (<span id="inv-cnt">0</span>)</h2>
+      <button class="btn red" style="width:auto;padding:6px 12px;margin:0;font-size:12px" onclick="sellAll()">Продать всё</button>
+    </div>
+    <div style="font-size:11px;color:#ffd700;margin-bottom:8px">⭐ Бонус уровня к продаже: +<span id="lvl-bonus">0</span>%</div>
+    <div class="inv-grid" id="inv-list"></div>
+  </section>
+
+  <!-- БОНУСЫ, КВЕСТЫ И ПРОМО -->
+  <section id="s-bonus" class="sec">
+    <h2>🎁 Ежедневный бонус</h2>
+    <div class="card" style="margin-bottom:12px;cursor:default">
+      <div style="font-size:12px;color:#8fa8c8">Серия дней: <b id="streak-txt" style="color:#ffd700">1</b> • Награда: <b id="daily-reward">+500 🪙</b></div>
+      <button class="btn grn" id="daily-btn" onclick="claimDaily()">ЗАБРАТЬ БОНУС</button>
+    </div>
+
+    <h2>🏆 Задания</h2>
+    <div id="quests-list" style="margin-bottom:12px"></div>
+
+    <h2>🎟️ Промокод</h2>
+    <div class="card" style="cursor:default">
+      <input type="text" id="promo-in" placeholder="Введите промокод...">
+      <button class="btn" onclick="usePromo()">АКТИВИРОВАТЬ</button>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="nb act" onclick="tab('cases',this)"><span style="font-size:18px">🎁</span>Кейсы</button>
+  <button class="nb" onclick="tab('games',this)"><span style="font-size:18px">🎮</span>Игры</button>
+  <button class="nb" onclick="tab('upg',this)"><span style="font-size:18px">⚡</span>Крафт</button>
+  <button class="nb" onclick="tab('inv',this)"><span style="font-size:18px">🎒</span>Инвентарь</button>
+  <button class="nb" onclick="tab('bonus',this)"><span style="font-size:18px">🏆</span>Бонусы</button>
+</nav>
+
+<!-- МОДАЛКА КЕЙСА -->
+<div class="modal" id="m-case">
+  <div class="m-box">
+    <h3 id="mc-title">Кейс</h3>
+    <div style="color:#ffd700;font-weight:700;font-size:13px" id="mc-price">100 🪙</div>
+    <div class="r-win"><div class="r-pin"></div><div class="r-trk" id="r-trk"></div></div>
+    <label style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;margin-bottom:10px;cursor:pointer">
+      <input type="checkbox" id="fast-open" style="width:auto"> ⚡ Быстрое открытие
+    </label>
+    <div id="won-box" style="display:none;background:rgba(0,230,118,.15);border:1px solid #00e676;border-radius:10px;padding:10px;margin-bottom:10px">
+      <div id="won-name" style="font-weight:800;margin-bottom:6px"></div>
+      <div class="row">
+        <button class="btn grn" style="margin:0;padding:8px" onclick="keepWon()">В инвентарь</button>
+        <button class="btn" style="margin:0;padding:8px" id="won-sell" onclick="sellWon()">Продать</button>
+      </div>
+    </div>
+    <button class="btn" id="spin-btn" onclick="openCase()">ОТКРЫТЬ</button>
+    <button class="btn sec-b" id="close-mc" onclick="closeCase()">Закрыть</button>
+  </div>
+</div>
+
+<!-- МОДАЛКА ВЫБОРА -->
+<div class="modal" id="m-sel">
+  <div class="m-box">
+    <h3 id="sel-title">Выбор</h3>
+    <div class="inv-grid" id="sel-grid" style="max-height:230px;overflow-y:auto;margin:10px 0"></div>
+    <button class="btn sec-b" onclick="document.getElementById('m-sel').classList.remove('act')">Отмена</button>
+  </div>
+</div>
+
+<!-- РАСШИРЕННАЯ СКРЫТАЯ АДМИН-ПАНЕЛЬ -->
+<div class="modal" id="m-admin">
+  <div class="m-box">
+    <h3>🔐 Админ-панель</h3>
+    <div id="adm-login">
+      <input type="password" id="adm-pass" placeholder="Пароль..." style="margin:10px 0">
+      <button class="btn" onclick="checkAdmin()">ВОЙТИ</button>
+    </div>
+    <div id="adm-panel" style="display:none">
+      <div class="adm-sec">
+        <h4>💰 Управление балансом и уровнем</h4>
+        <div class="row">
+          <input type="number" id="adm-coins-in" value="50000" placeholder="Сумма монет">
+          <button class="btn grn" style="width:110px;margin:0" onclick="admCustomCoins()">Выдать</button>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button class="btn" style="margin:0" onclick="admAddLvl(1)">+1 LVL</button>
+          <button class="btn" style="margin:0" onclick="admAddLvl(5)">+5 LVL</button>
+        </div>
+      </div>
+
+      <div class="adm-sec">
+        <h4>🎁 Выдача любого предмета</h4>
+        <div class="row">
+          <select id="adm-item-sel"></select>
+          <button class="btn grn" style="width:110px;margin:0" onclick="admGiveItem()">Выдать</button>
+        </div>
+      </div>
+
+      <div class="adm-sec">
+        <h4>🍀 Подкрутка удачи и бусты</h4>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-top:4px">
+          <input type="checkbox" id="adm-luck" style="width:auto" onchange="admToggleLuck(this.checked)">
+          <span>Режим 100% удачи (Апгрейды и топ-дроп)</span>
+        </label>
+        <button class="btn" style="margin-top:8px" onclick="admResetDaily()">Обнулить таймер ежедневного бонуса</button>
+      </div>
+
+      <button class="btn red" onclick="admReset()">Полный сброс сохранения</button>
+    </div>
+    <button class="btn sec-b" onclick="document.getElementById('m-admin').classList.remove('act')">Закрыть</button>
+  </div>
+</div>
+
+<script>
+const ITEMS=[
+  {id:'i1',n:'Ледяной снежок',e:'❄️',p:40,c:'#90a4ae'},
+  {id:'i2',n:'Варежка Удачи',e:'🧤',p:90,c:'#90a4ae'},
+  {id:'i3',n:'Морозный леденец',e:'🍭',p:150,c:'#29b6f6'},
+  {id:'i4',n:'Коньки Вьюги',e:'⛸️',p:300,c:'#29b6f6'},
+  {id:'i5',n:'Кибер-Снеговик',e:'⛄',p:800,c:'#ab47bc'},
+  {id:'i6',n:'Турбо-Сани',e:'🛷',p:1600,c:'#ab47bc'},
+  {id:'i7',n:'Кристалл Вечности',e:'💎',p:3500,c:'#ffa726'},
+  {id:'i8',n:'Полярный Титан',e:'🐻‍❄️',p:9000,c:'#ffa726'},
+  {id:'i9',n:'Ледяной Дракон',e:'🐉',p:25000,c:'#ff1744'},
+  {id:'i10',n:'Frost Pepe NFT',e:'🐸',p:75000,c:'#ff1744'}
+];
+const CASES=[
+  {id:'c1',n:'Снежный старт',e:'🧊',p:100,pool:[['i1',50],['i2',30],['i3',15],['i4',5]]},
+  {id:'c2',n:'Морозный удар',e:'🌨️',p:400,pool:[['i3',40],['i4',35],['i5',20],['i6',5]]},
+  {id:'c3',n:'Северное сияние',e:'🌌',p:1200,pool:[['i5',45],['i6',35],['i7',15],['i8',5]]},
+  {id:'c4',n:'Ледяной трон',e:'🏰',p:4000,pool:[['i6',35],['i7',40],['i8',20],['i9',5]]},
+  {id:'c5',n:'Абсолютный ноль',e:'👑',p:15000,w:1,pool:[['i8',50],['i9',35],['i10',15]]}
+];
+const QUESTS=[
+  {id:'q1',t:'Открой 5 кейсов',goal:5,key:'cases',rew:1000},
+  {id:'q2',t:'Сыграй 3 раза в Снегоход',goal:3,key:'crash',rew:1500},
+  {id:'q3',t:'Победи 2 раза в Ледяных минах',goal:2,key:'mines',rew:2000},
+  {id:'q4',t:'Подпиши 1 контракт',goal:1,key:'craft',rew:2500}
+];
+
+let st={bal:1000,inv:[],promos:[],lastDaily:0,streak:1,xp:0,stats:{cases:0,crash:0,mines:0,craft:0},qDone:[],godLuck:false};
+try{const s=localStorage.getItem('gd_win_v4');if(s)st={...st,...JSON.parse(s)}}catch(e){}
+const getLvl=()=>Math.floor(st.xp/100)+1;
+const getSellBonus=()=>Math.min(25,(getLvl()-1)*2);
+const sellVal=p=>Math.floor(p*(1+getSellBonus()/100));
+const save=()=>{try{localStorage.setItem('gd_win_v4',JSON.stringify(st))}catch(e){}document.getElementById('bal').textContent=fmt(st.bal);document.getElementById('lvl-badge').textContent='LVL '+getLvl()};
+const fmt=n=>Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const byId=id=>ITEMS.find(x=>x.id===id);
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2200)}
+
+// Живая лента дропа
+const BOTS=['Alex','Dima','Frosty','Nika','Max','IceKing','Kira','Sanya'];
+function pushLive(name,it){
+  const bar=document.getElementById('live-bar'),el=document.createElement('div');
+  el.className='live-tag';el.style.borderLeftColor=it.c;
+  el.textContent=`${it.e} ${name}: ${it.n}`;
+  bar.prepend(el);if(bar.children.length>5)bar.lastChild.remove();
+}
+for(let i=0;i<3;i++)pushLive(BOTS[i],ITEMS[2+i]);
+setInterval(()=>{const b=BOTS[Math.floor(Math.random()*BOTS.length)],it=ITEMS[Math.floor(Math.random()*ITEMS.length)];pushLive(b,it)},4500);
+
+// Энергичный зимний электро-бит (Web Audio API)
+let actx=null,snd=false,bgm=null;
+function toggleSnd(){
+  if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();
+  if(actx.state==='suspended')actx.resume();
+  snd=!snd;document.getElementById('snd-btn').textContent=snd?'🔊':'🔇';
+  if(snd){
+    let step=0;
+    const bass=[110,110,130.8,146.8,110,110,164.8,146.8];
+    const lead=[440,523.2,659.2,523.2,587.3,659.2,784,659.2,880,784,659.2,523.2,587.3,523.2,440,0];
+    bgm=setInterval(()=>{
+      if(!snd)return;
+      if(step%2===0){
+        tone(bass[(step/2)%bass.length],.16,.055,'sawtooth');
+        tone(65,.09,.09,'sine');
+      }
+      const n=lead[step%lead.length];
+      if(n>0)tone(n,.12,.035,'square');
+      step++;
+    },185);
+  } else clearInterval(bgm);
+}
+function tone(f,d=.08,v=.06,tp='sine'){if(!snd||!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.type=tp;o.frequency.value=f;g.gain.setValueAtTime(v,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d)}
+
+// Снег
+const cv=document.getElementById('snow'),cx=cv.getContext('2d');
+let fl=[];function rsz(){cv.width=innerWidth;cv.height=innerHeight}window.onresize=rsz;rsz();
+for(let i=0;i<35;i++)fl.push({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*2+1,v:Math.random()*.7+.3});
+(function loop(){cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle='rgba(255,255,255,.6)';cx.beginPath();for(let f of fl){cx.moveTo(f.x,f.y);cx.arc(f.x,f.y,f.r,0,6.28);f.y+=f.v;if(f.y>cv.height){f.y=-4;f.x=Math.random()*cv.width}}cx.fill();requestAnimationFrame(loop)})();
+
+// Навигация
+function tab(id,b){tone(520,.04,.04);document.querySelectorAll('.sec').forEach(x=>x.classList.remove('act'));document.getElementById('s-'+id).classList.add('act');document.querySelectorAll('.nb').forEach(x=>x.classList.remove('act'));if(b)b.classList.add('act');if(id==='inv')renderInv();if(id==='bonus'){updDailyUI();renderQuests()}if(id==='upg'&&uMode==='craft')renderCraft()}
+
+// Кейсы + быстрое открытие
+let curC=null,spinC=false,wonIt=null;
+const cl=document.getElementById('cases-list');
+CASES.forEach(c=>{const d=document.createElement('div');d.className='card'+(c.w?' wide':'');d.innerHTML=`<div style="font-size:38px">${c.e}</div><b>${c.n}</b><div style="color:#ffd700;font-size:13px;margin-top:4px">🪙 ${fmt(c.p)}</div>`;d.onclick=()=>showCase(c);cl.appendChild(d)});
+
+function pickPool(pool,useLuck){
+  if(useLuck && st.godLuck)return byId(pool[pool.length-1][0]);
+  let tot=pool.reduce((a,b)=>a+b[1],0),r=Math.random()*tot;
+  for(let p of pool){if(r<p[1])return byId(p[0]);r-=p[1]}
+  return byId(pool[0][0]);
+}
+function fillTrack(c,win){const t=document.getElementById('r-trk');t.style.transition='none';t.style.transform='translateX(0)';t.innerHTML='';for(let i=0;i<35;i++){const it=(i===28&&win)?win:pickPool(c.pool,false);const el=document.createElement('div');el.className='r-it';el.style.borderBottomColor=it.c;el.innerHTML=`<span style="font-size:28px">${it.e}</span><span>${it.n}</span>`;t.appendChild(el)}}
+function showCase(c){if(spinC)return;curC=c;wonIt=null;document.getElementById('mc-title').textContent=c.e+' '+c.n;document.getElementById('mc-price').textContent=fmt(c.p)+' 🪙';document.getElementById('won-box').style.display='none';fillTrack(c,null);document.getElementById('m-case').classList.add('act')}
+function closeCase(){if(spinC)return;if(wonIt)keepWon(1);document.getElementById('m-case').classList.remove('act')}
+
+function openCase(){
+  if(spinC||!curC)return;
+  if(st.bal<curC.p)return toast('❌ Недостаточно монет');
+  if(wonIt)keepWon(1);
+  st.bal-=curC.p;st.xp+=25;st.stats.cases++;save();
+  const win=pickPool(curC.pool,true),fast=document.getElementById('fast-open').checked;
+  const finish=()=>{spinC=false;wonIt=win;pushLive('Вы',win);document.getElementById('spin-btn').disabled=false;document.getElementById('close-mc').disabled=false;document.getElementById('won-name').textContent=win.e+' '+win.n;document.getElementById('won-sell').textContent=`Продать (${fmt(sellVal(win.p))})`;document.getElementById('won-box').style.display='block';tone(880,.18,.08)};
+  if(fast){fillTrack(curC,win);const w=document.querySelector('.r-win').offsetWidth;document.getElementById('r-trk').style.transform=`translateX(-${28*90+45-w/2}px)`;finish();return}
+  spinC=true;document.getElementById('spin-btn').disabled=true;document.getElementById('close-mc').disabled=true;document.getElementById('won-box').style.display='none';
+  fillTrack(curC,win);const w=document.querySelector('.r-win').offsetWidth,tx=28*90+45-w/2+(Math.random()-.5)*30;
+  let tk=0,tm=setInterval(()=>{tone(750,.03,.04,'triangle');if(++tk>20)clearInterval(tm)},120);
+  requestAnimationFrame(()=>{const t=document.getElementById('r-trk');t.style.transition='transform 2.8s cubic-bezier(.12,.85,.2,1)';t.style.transform=`translateX(-${tx}px)`});
+  setTimeout(()=>{clearInterval(tm);finish()},2900);
+}
+function keepWon(s){if(!wonIt)return;st.inv.push({u:Date.now()+Math.random(),id:wonIt.id});save();if(!s)toast('🎒 Добавлено в инвентарь');wonIt=null;document.getElementById('won-box').style.display='none'}
+function sellWon(){if(!wonIt)return;const v=sellVal(wonIt.p);st.bal+=v;save();toast(`💰 +${fmt(v)} 🪙`);wonIt=null;document.getElementById('won-box').style.display='none'}
+
+// Переключение игр: Снегоход / Мины
+function setGameMode(m){
+  document.getElementById('g-crash').className='btn'+(m==='crash'?'':' sec-b');
+  document.getElementById('g-mines').className='btn'+(m==='mines'?'':' sec-b');
+  document.getElementById('game-crash-box').style.display=m==='crash'?'block':'none';
+  document.getElementById('game-mines-box').style.display=m==='mines'?'block':'none';
+}
+function halfBet(id){const el=document.getElementById(id);el.value=Math.max(10,Math.floor(Number(el.value)/2))}
+function maxBet(id){document.getElementById(id).value=Math.floor(st.bal)}
+
+// Краш-игра Снегоход
+let cState='idle',cVal=1,cCrash=1,cBet=0,cLoop=null,cHist=[];
+function addHist(v,win){cHist.unshift({v,win});if(cHist.length>8)cHist.pop();document.getElementById('crash-hist').innerHTML=cHist.map(x=>`<span class="h-tag" style="color:${x.win?'#00e676':'#ff3d71'}">${x.v.toFixed(2)}x</span>`).join('')}
+function crashAction(){
+  const btn=document.getElementById('c-btn'),sled=document.getElementById('sled'),mEl=document.getElementById('c-mult');
+  if(cState==='idle'){
+    cBet=Math.floor(Number(document.getElementById('c-bet').value)||0);
+    if(cBet<10)return toast('Мин. ставка 10 🪙');
+    if(cBet>st.bal)return toast('❌ Недостаточно монет');
+    st.bal-=cBet;st.xp+=15;st.stats.crash++;save();
+    cState='run';cVal=1.00;
+    cCrash=st.godLuck?15.00:(Math.random()<0.08?1.00:Math.max(1.05,+(0.96/(1-Math.random())).toFixed(2)));
+    if(cCrash>25)cCrash=25;
+    sled.textContent='🛷';sled.style.transform='translate(0,0)';
+    btn.className='btn';btn.textContent=`ЗАБРАТЬ (${fmt(cBet)} 🪙)`;
+    cLoop=setInterval(()=>{
+      cVal+=0.02+(cVal*0.012);
+      if(cVal>=cCrash){
+        clearInterval(cLoop);cState='idle';
+        mEl.textContent=cCrash.toFixed(2)+'x';mEl.style.color='#ff3d71';
+        sled.textContent='💥';tone(150,.3,.09,'sawtooth');
+        addHist(cCrash,false);toast(`💥 Снегоход сломался на ${cCrash.toFixed(2)}x`);
+        btn.className='btn grn';btn.textContent='ПОЕХАЛИ';
+        setTimeout(()=>{mEl.style.color='#fff'},1200);
+        return;
+      }
+      mEl.textContent=cVal.toFixed(2)+'x';
+      btn.textContent=`ЗАБРАТЬ (${fmt(cBet*cVal)} 🪙)`;
+      const p=Math.min(1,(cVal-1)/4);
+      sled.style.transform=`translate(${p*220}px,-${p*105}px) rotate(-${p*18}deg)`;
+    },70);
+  }else if(cState==='run'){
+    clearInterval(cLoop);cState='idle';
+    const win=Math.floor(cBet*cVal);st.bal+=win;save();
+    tone(880,.2,.08);addHist(cVal,true);
+    toast(`🎉 Забрали ${fmt(win)} 🪙 (${cVal.toFixed(2)}x)!`);
+    btn.className='btn grn';btn.textContent='ПОЕХАЛИ';
+  }
+}
+
+// Мини-игра: Ледяные мины 5x5
+let mActive=false,mBet=0,mTraps=5,mBombs=[],mOpened=[],mMult=1.0;
+function renderMinesBoard(){
+  const g=document.getElementById('mines-grid');g.innerHTML='';
+  for(let i=0;i<25;i++){
+    const c=document.createElement('div');c.className='mine-cell';
+    if(mOpened.includes(i)){c.classList.add('safe');c.textContent='💎'}
+    else if(!mActive && mBombs.includes(i)){c.classList.add('boom');c.textContent='💣'}
+    else c.textContent='❄️';
+    c.onclick=()=>clickMine(i);
+    g.appendChild(c);
+  }
+}
+renderMinesBoard();
+
+function minesAction(){
+  const btn=document.getElementById('m-btn');
+  if(!mActive){
+    mBet=Math.floor(Number(document.getElementById('m-bet').value)||0);
+    mTraps=Number(document.getElementById('m-traps').value);
+    if(mBet<10)return toast('Мин. ставка 10 🪙');
+    if(mBet>st.bal)return toast('❌ Недостаточно монет');
+    st.bal-=mBet;st.xp+=15;save();
+    mActive=true;mOpened=[];mMult=1.0;mBombs=[];
+    while(mBombs.length<mTraps){const r=Math.floor(Math.random()*25);if(!mBombs.includes(r))mBombs.push(r)}
+    document.getElementById('m-mult').textContent='1.00x';
+    document.getElementById('m-win').textContent=fmt(mBet)+' 🪙';
+    btn.className='btn';btn.textContent='ЗАБРАТЬ ВЫИГРЫШ';
+    renderMinesBoard();
+  }else{
+    if(mOpened.length===0)return toast('Откройте хотя бы 1 клетку!');
+    const win=Math.floor(mBet*mMult);
+    st.bal+=win;st.stats.mines++;mActive=false;save();
+    btn.className='btn grn';btn.textContent='НАЧАТЬ ИГРУ';
+    renderMinesBoard();tone(880,.2,.08);toast(`💎 Забрали ${fmt(win)} 🪙!`);
+  }
+}
+
+function clickMine(idx){
+  if(!mActive||mOpened.includes(idx))return;
+  if(mBombs.includes(idx) && !st.godLuck){
+    mActive=false;tone(150,.3,.09,'sawtooth');
+    document.getElementById('m-btn').className='btn grn';
+    document.getElementById('m-btn').textContent='НАЧАТЬ ИГРУ';
+    renderMinesBoard();toast('💥 Бум! Вы попали на ледяную мину.');
+    return;
+  }
+  if(st.godLuck && mBombs.includes(idx)){
+    mBombs=mBombs.filter(x=>x!==idx);
+  }
+  mOpened.push(idx);
+  const stepMult=1+(mTraps/(25-mOpened.length))*0.85;
+  mMult=+(mMult*stepMult).toFixed(2);
+  document.getElementById('m-mult').textContent=mMult.toFixed(2)+'x';
+  document.getElementById('m-win').textContent=fmt(mBet*mMult)+' 🪙';
+  document.getElementById('m-btn').textContent=`ЗАБРАТЬ (${fmt(mBet*mMult)} 🪙)`;
+  tone(660,.08,.06);renderMinesBoard();
+}
+
+// Апгрейд + Контракты
+let uMode='item',uSpin=false,rot=0,selA=null,selB=null,uMult=1.5,craftSel=[];
+function setUpgMode(m){
+  if(uSpin)return;uMode=m;
+  ['item','coin','craft'].forEach(k=>document.getElementById('m-'+k).className='btn'+(m===k?'':' sec-b'));
+  document.getElementById('wheel-area').style.display=m==='craft'?'none':'block';
+  document.getElementById('u-item-box').style.display=m==='item'?'block':'none';
+  document.getElementById('u-coin-box').style.display=m==='coin'?'block':'none';
+  document.getElementById('u-craft-box').style.display=m==='craft'?'block':'none';
+  if(m==='craft')renderCraft();else updWheelUI();
+}
+function setWheel(p){const c=st.godLuck?95:Math.max(5,Math.min(85,p)),d=c*3.6;document.getElementById('w-bg').style.background=`conic-gradient(#00e676 0deg ${d}deg,#162e52 ${d}deg 360deg)`;document.getElementById('w-pct').textContent=c.toFixed(1)+'%';return c}
+function setMult(m){if(uSpin)return;uMult=m;['15','2','3'].forEach(k=>document.getElementById('x'+k).className='btn sec-b');document.getElementById('x'+String(m).replace('.','')).className='btn';updCoinWheel()}
+function updCoinWheel(){setWheel(90/uMult)}
+function updWheelUI(){
+  if(uMode==='coin')return updCoinWheel();
+  const a=st.inv.find(x=>x.u===selA),b=selB?byId(selB):null;
+  document.getElementById('slot-a').innerHTML=a?`${byId(a.id).e} <b>${byId(a.id).n}</b>`:'➕ Ваш предмет';
+  document.getElementById('slot-b').innerHTML=b?`${b.e} <b>${b.n}</b>`:'🎯 Цель';
+  if(a&&b){setWheel((byId(a.id).p/b.p)*85);document.getElementById('u-item-btn').disabled=false}
+  else{setWheel(50);document.getElementById('u-item-btn').disabled=true}
+}
+function openSel(side){
+  if(uSpin)return;const g=document.getElementById('sel-grid');g.innerHTML='';
+  if(side==='a'){
+    document.getElementById('sel-title').textContent='Ваш предмет';
+    st.inv.forEach(x=>{const it=byId(x.id),d=document.createElement('div');d.className='inv-it';d.innerHTML=`<div style="font-size:24px">${it.e}</div><b>${it.n}</b><div style="color:#ffd700">${fmt(it.p)}</div>`;d.onclick=()=>{selA=x.u;selB=null;document.getElementById('m-sel').classList.remove('act');updWheelUI()};g.appendChild(d)});
+  }else{
+    document.getElementById('sel-title').textContent='Цель апгрейда';
+    const minP=selA?byId(st.inv.find(x=>x.u===selA).id).p:0;
+    ITEMS.filter(x=>x.p>minP).forEach(it=>{const d=document.createElement('div');d.className='inv-it';d.innerHTML=`<div style="font-size:24px">${it.e}</div><b>${it.n}</b><div style="color:#ffd700">${fmt(it.p)}</div>`;d.onclick=()=>{selB=it.id;document.getElementById('m-sel').classList.remove('act');updWheelUI()};g.appendChild(d)});
+  }
+  document.getElementById('m-sel').classList.add('act');
+}
+function spinWheel(ch,cb){
+  uSpin=true;const win=st.godLuck?true:(Math.random()*100<ch),maxA=ch*3.6,ang=win?(3+Math.random()*(maxA-6)):(maxA+3+Math.random()*(354-maxA));
+  rot+=1440+(360-(rot%360))+ang;
+  const sp=document.getElementById('w-spin');sp.style.transition='transform 2.6s cubic-bezier(.15,.85,.2,1)';sp.style.transform=`rotate(${rot}deg)`;
+  setTimeout(()=>{uSpin=false;cb(win)},2700);
+}
+function runItemUpg(){
+  const idx=st.inv.findIndex(x=>x.u===selA);if(uSpin||idx<0||!selB)return;
+  const src=byId(st.inv[idx].id),tgt=byId(selB),ch=setWheel((src.p/tgt.p)*85);
+  st.inv.splice(idx,1);st.xp+=20;save();document.getElementById('u-item-btn').disabled=true;
+  spinWheel(ch,win=>{
+    if(win){const nu=Date.now()+Math.random();st.inv.push({u:nu,id:tgt.id});selA=nu;selB=null;pushLive('Вы',tgt);tone(880,.2,.08);toast(`🎉 Получен ${tgt.e} ${tgt.n}!`)}
+    else{selA=null;tone(160,.25,.08,'sawtooth');toast('💥 Неудача!')}
+    save();updWheelUI();
+  });
+}
+function runCoinUpg(){
+  if(uSpin)return;const bet=Math.floor(Number(document.getElementById('u-bet').value)||0);
+  if(bet<10)return toast('Мин. ставка 10 🪙');if(bet>st.bal)return toast('❌ Недостаточно монет');
+  st.bal-=bet;st.xp+=15;save();const ch=setWheel(90/uMult),btn=document.getElementById('u-coin-btn');btn.disabled=true;
+  spinWheel(ch,win=>{btn.disabled=false;if(win){const w=Math.floor(bet*uMult);st.bal+=w;save();tone(880,.2,.08);toast(`🎉 +${fmt(w)} 🪙`)}else{tone(160,.25,.08,'sawtooth');toast('❄️ Проигрыш')}});
+}
+
+// Контракты
+function renderCraft(){
+  craftSel=craftSel.filter(u=>st.inv.some(x=>x.u===u));
+  const g=document.getElementById('craft-grid');g.innerHTML='';
+  st.inv.forEach(x=>{
+    const it=byId(x.id),on=craftSel.includes(x.u),d=document.createElement('div');
+    d.className='inv-it'+(on?' picked':'');d.style.borderBottomColor=it.c;
+    d.innerHTML=`<div style="font-size:24px">${it.e}</div><div>${it.n}</div><div style="color:#ffd700">${fmt(it.p)}</div>`;
+    d.onclick=()=>{if(on)craftSel=craftSel.filter(u=>u!==x.u);else if(craftSel.length<5)craftSel.push(x.u);renderCraft()};
+    g.appendChild(d);
+  });
+  const sum=craftSel.reduce((a,u)=>a+byId(st.inv.find(x=>x.u===u).id).p,0);
+  document.getElementById('cr-cnt').textContent=craftSel.length;
+  document.getElementById('cr-sum').textContent=fmt(sum);
+  document.getElementById('cr-btn').disabled=craftSel.length<3;
+}
+function runContract(){
+  if(craftSel.length<3)return;
+  const sum=craftSel.reduce((a,u)=>a+byId(st.inv.find(x=>x.u===u).id).p,0);
+  st.inv=st.inv.filter(x=>!craftSel.includes(x.u));
+  craftSel=[];
+  const mult=st.godLuck?2.0:(0.85+Math.random()*1.15);
+  const targetVal=sum*mult;
+  let best=ITEMS[0];
+  ITEMS.forEach(it=>{if(Math.abs(it.p-targetVal)<Math.abs(best.p-targetVal))best=it});
+  st.inv.push({u:Date.now()+Math.random(),id:best.id});
+  st.xp+=40;st.stats.craft++;save();renderCraft();pushLive('Вы',best);
+  tone(880,.2,.08);toast(`🧪 Контракт: ${best.e} ${best.n}!`);
+}
+
+// Инвентарь
+function renderInv(){
+  document.getElementById('lvl-bonus').textContent=getSellBonus();
+  const g=document.getElementById('inv-list');document.getElementById('inv-cnt').textContent=st.inv.length;g.innerHTML='';
+  st.inv.forEach((x,i)=>{const it=byId(x.id),v=sellVal(it.p),d=document.createElement('div');d.className='inv-it';d.style.borderBottomColor=it.c;d.innerHTML=`<div style="font-size:26px">${it.e}</div><div>${it.n}</div><div style="color:#ffd700;font-weight:700">${fmt(v)}</div><button class="btn grn" style="padding:4px;font-size:10px;margin-top:4px" onclick="sellOne(${i})">Продать</button>`;g.appendChild(d)});
+}
+function sellOne(i){const v=sellVal(byId(st.inv[i].id).p);st.inv.splice(i,1);st.bal+=v;save();renderInv();toast(`+${fmt(v)} 🪙`)}
+function sellAll(){if(!st.inv.length)return;const s=st.inv.reduce((a,b)=>a+sellVal(byId(b.id).p),0);st.inv=[];st.bal+=s;save();renderInv();toast(`💰 +${fmt(s)} 🪙`)}
+
+// Ежедневный бонус, квесты и промокоды
+function updDailyUI(){
+  const left=86400000-(Date.now()-st.lastDaily),btn=document.getElementById('daily-btn');
+  document.getElementById('streak-txt').textContent=st.streak;
+  document.getElementById('daily-reward').textContent=`+${fmt(Math.min(2000,500+(st.streak-1)*250))} 🪙`;
+  if(left>0){btn.disabled=true;btn.textContent=`Через ${Math.ceil(left/3600000)} ч.`}else{btn.disabled=false;btn.textContent='ЗАБРАТЬ БОНУС'}
+}
+function claimDaily(){
+  if(Date.now()-st.lastDaily<86400000)return;
+  const rew=Math.min(2000,500+(st.streak-1)*250);
+  st.bal+=rew;st.lastDaily=Date.now();st.streak++;save();updDailyUI();tone(880,.2,.08);toast(`🎁 Получено +${fmt(rew)} 🪙!`);
+}
+function renderQuests(){
+  const box=document.getElementById('quests-list');box.innerHTML='';
+  QUESTS.forEach(q=>{
+    const cur=Math.min(q.goal,st.stats[q.key]||0),done=st.qDone.includes(q.id);
+    const row=document.createElement('div');row.className='quest-row';
+    row.innerHTML=`<div><b style="font-size:13px">${q.t}</b><div style="font-size:11px;color:#8fa8c8">${cur}/${q.goal} • Награда: ${fmt(q.rew)} 🪙</div></div>`;
+    const btn=document.createElement('button');btn.className='btn grn';btn.style.cssText='width:auto;margin:0;padding:7px 12px;font-size:12px';
+    if(done){btn.disabled=true;btn.textContent='Готово'}
+    else if(cur>=q.goal){btn.textContent='Забрать';btn.onclick=()=>{st.qDone.push(q.id);st.bal+=q.rew;st.xp+=50;save();renderQuests();tone(880,.2,.08);toast(`🏆 +${fmt(q.rew)} 🪙!`)}}
+    else{btn.disabled=true;btn.className='btn sec-b';btn.textContent='В процессе'}
+    row.appendChild(btn);box.appendChild(row);
+  });
+}
+function usePromo(){
+  const inp=document.getElementById('promo-in'),c=inp.value.trim();
+  if(c==='18032013_1803'){
+    if(st.promos.includes(c))return toast('⚠️ Уже активирован');
+    st.promos.push(c);st.bal+=100000;save();inp.value='';tone(880,.2,.08);toast('🎉 +100 000 🪙!');
+  }else toast('❌ Неверный промокод');
+}
+
+// Расширенная админ-панель (5 нажатий на логотип, пароль 123qwe)
+const admSel=document.getElementById('adm-item-sel');
+ITEMS.forEach(it=>{const o=document.createElement('option');o.value=it.id;o.textContent=`${it.e} ${it.n} (${fmt(it.p)})`;admSel.appendChild(o)});
+
+let taps=0,tapT=null;
+function tapLogo(){taps++;clearTimeout(tapT);tapT=setTimeout(()=>taps=0,1500);if(taps>=5){taps=0;document.getElementById('adm-luck').checked=st.godLuck;document.getElementById('m-admin').classList.add('act')}}
+function checkAdmin(){if(document.getElementById('adm-pass').value==='123qwe'){document.getElementById('adm-login').style.display='none';document.getElementById('adm-panel').style.display='block';toast('🔓 Доступ разрешён')}else toast('❌ Неверный пароль')}
+function admCustomCoins(){const n=Math.floor(Number(document.getElementById('adm-coins-in').value)||0);if(n>0){st.bal+=n;save();toast(`+${fmt(n)} 🪙`)}}
+function admAddLvl(l){st.xp+=l*100;save();toast(`⭐ Уровень повышен до LVL ${getLvl()}!`)}
+function admGiveItem(){const id=document.getElementById('adm-item-sel').value,it=byId(id);st.inv.push({u:Date.now()+Math.random(),id});save();toast(`Выдан: ${it.e} ${it.n}`)}
+function admToggleLuck(val){st.godLuck=val;save();updWheelUI();toast(val?'🍀 Режим 100% удачи ВКЛ':'🍀 Режим 100% удачи ВЫКЛ')}
+function admResetDaily(){st.lastDaily=0;save();updDailyUI();toast('⏰ Таймер бонуса сброшен!')}
+function admReset(){localStorage.removeItem('gd_win_v4');location.reload()}
+
+save();
+</script>
+</body>
+</html>
