@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Blind Timer 10.00 — Nana Studio</title>
+  <style>
+    :root {
+      --bg-color: var(--tg-theme-bg-color, #0b1120);
+      --secondary-bg: var(--tg-theme-secondary-bg-color, #162032);
+      --text-color: var(--tg-theme-text-color, #f8fafc);
+      --hint-color: var(--tg-theme-hint-color, #94a3b8);
+      --button-color: var(--tg-theme-button-color, #06b6d4);
+      --button-text: var(--tg-theme-button-text-color, #ffffff);
+      --accent: #3b82f6;
+      --accent-glow: rgba(6, 182, 212, 0.32);
+      --danger: #f43f5e;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --card-border: rgba(255, 255, 255, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 440px;
+      background: var(--secondary-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 24px 20px 18px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .glow-orb {
+      position: absolute;
+      width: 210px;
+      height: 210px;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+      top: -70px;
+      right: -70px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .screen {
+      display: none;
+      position: relative;
+      z-index: 1;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(6, 182, 212, 0.16);
+      color: #67e8f9;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .studio-pill {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: #67e8f9;
+      background: rgba(6, 182, 212, 0.14);
+      border: 1px solid rgba(6, 182, 212, 0.25);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    h1 {
+      font-size: 25px;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+
+    p.subtitle {
+      color: var(--hint-color);
+      font-size: 13.5px;
+      line-height: 1.45;
+      margin-bottom: 18px;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--hint-color);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    /* Mode Selector */
+    .mode-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 18px;
+    }
+
+    .mode-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1.5px solid transparent;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .mode-card:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .mode-card.selected {
+      border-color: var(--button-color);
+      background: rgba(6, 182, 212, 0.16);
+    }
+
+    .mode-icon {
+      font-size: 22px;
+      width: 40px;
+      height: 40px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .mode-info {
+      flex: 1;
+    }
+
+    .mode-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      display: block;
+    }
+
+    .mode-sub {
+      font-size: 12px;
+      color: var(--hint-color);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .best-score-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+
+    .best-score-val {
+      font-weight: 800;
+      color: #67e8f9;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Timer Arena */
+    .arena-box {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 28px 16px;
+      text-align: center;
+      margin-bottom: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .target-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--hint-color);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .timer-display {
+      font-size: 54px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -1px;
+      line-height: 1.1;
+      margin: 10px 0;
+      background: linear-gradient(135deg, #f8fafc, #67e8f9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .timer-display.hidden-mode {
+      background: none;
+      -webkit-text-fill-color: #67e8f9;
+      animation: pulseMystery 1s infinite ease-in-out;
+    }
+
+    @keyframes pulseMystery {
+      0%, 100% { opacity: 0.45; transform: scale(0.98); }
+      50% { opacity: 1; transform: scale(1.03); }
+    }
+
+    .timer-hint {
+      font-size: 13px;
+      color: var(--hint-color);
+      min-height: 20px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 18px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--button-color), var(--accent));
+      border-radius: 999px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, var(--button-color), var(--accent));
+      color: var(--button-text);
+      border: none;
+      border-radius: 16px;
+      padding: 16px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.2s ease;
+      box-shadow: 0 8px 22px rgba(6, 182, 212, 0.3);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-stop {
+      width: 100%;
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      color: #ffffff;
+      border: none;
+      border-radius: 18px;
+      padding: 20px;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(244, 63, 94, 0.4);
+      transition: transform 0.1s ease;
+    }
+
+    .btn-stop:active {
+      transform: scale(0.96);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-color);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 13px;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: background 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Result screen */
+    .result-wrapper {
+      text-align: center;
+    }
+
+    .result-mode-tag {
+      font-size: 12.5px;
+      color: var(--hint-color);
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .result-time-big {
+      font-size: 52px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+      margin: 6px 0;
+      color: #ffffff;
+    }
+
+    .diff-pill {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .diff-perfect {
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+    }
+
+    .diff-close {
+      background: rgba(6, 182, 212, 0.18);
+      color: #67e8f9;
+    }
+
+    .diff-miss {
+      background: rgba(244, 63, 94, 0.18);
+      color: #fb7185;
+    }
+
+    .accuracy-bar-wrap {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .accuracy-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .accuracy-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .accuracy-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #06b6d4, #10b981);
+      border-radius: 999px;
+      transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .result-comment {
+      color: var(--hint-color);
+      font-size: 13.5px;
+      line-height: 1.45;
+      margin-bottom: 18px;
+    }
+
+    .studio-footer {
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--hint-color);
+    }
+
+    .studio-footer strong {
+      color: #67e8f9;
+      font-weight: 700;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #06b6d4;
+      color: #0f172a;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      transition: transform 0.3s ease;
+      z-index: 99;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <div class="glow-orb"></div>
+
+    <!-- ЭКРАН 1: ВЫБОР РЕЖИМА -->
+    <div id="screen-start" class="screen active">
+      <div class="top-bar">
+        <div class="header-badge">⏱️ Blind Timer</div>
+        <div class="studio-pill">Nana Studio</div>
+      </div>
+
+      <h1>Останови ровно на цели</h1>
+      <p class="subtitle">Запусти секундомер — на середине пути цифры исчезнут. Считай в уме и нажми «СТОП» в идеальную долю секунды.</p>
+
+      <span class="section-label">Выбери испытание</span>
+      <div class="mode-list" id="mode-list">
+        <div class="mode-card selected" data-mode="5">
+          <div class="mode-icon">⚡</div>
+          <div class="mode-info">
+            <span class="mode-title">Быстрый спринт — 5.00 сек</span>
+            <span class="mode-sub">Цифры исчезают после 2.00 сек</span>
+          </div>
+        </div>
+        <div class="mode-card" data-mode="10">
+          <div class="mode-icon">🎯</div>
+          <div class="mode-info">
+            <span class="mode-title">Классика — 10.00 сек</span>
+            <span class="mode-sub">Цифры исчезают после 4.00 сек</span>
+          </div>
+        </div>
+        <div class="mode-card" data-mode="15">
+          <div class="mode-icon">🔥</div>
+          <div class="mode-info">
+            <span class="mode-title">Хардкор — 15.00 сек</span>
+            <span class="mode-sub">Цифры исчезают после 5.00 сек</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="best-score-box">
+        <span>🏆 Твой лучший результат:</span>
+        <span class="best-score-val" id="best-record">Пока нет</span>
+      </div>
+
+      <button id="btn-go-arena" class="btn-primary">Перейти к таймеру</button>
+
+      <div class="studio-footer">
+        <span>Разработано в <strong>Nana Studio</strong></span>
+        <span>@blind_timer_bot</span>
+      </div>
+    </div>
+
+    <!-- ЭКРАН 2: ИГРОВАЯ АРЕНА -->
+    <div id="screen-game" class="screen">
+      <div class="top-bar">
+        <div class="header-badge" id="game-mode-badge">🎯 Цель: 10.00 сек</div>
+        <div class="studio-pill">Nana Studio</div>
+      </div>
+
+      <div class="arena-box">
+        <div class="target-label" id="arena-status-top">Нажми Старт и следи за ритмом</div>
+        <div class="timer-display" id="timer-display">0.00</div>
+        <div class="timer-hint" id="timer-hint">Цифры скроются на 4.00 сек</div>
+
+        <div class="progress-track">
+          <div class="progress-fill" id="visible-progress"></div>
+        </div>
+      </div>
+
+      <button id="btn-action" class="btn-primary">▶ ЗАПУСТИТЬ ТАЙМЕР</button>
+      <button id="btn-back-menu" class="btn-secondary">← Сменить режим</button>
+
+      <div class="studio-footer">
+        <span>Игра от <strong>Nana Studio</strong></span>
+        <span>@blind_timer_bot</span>
+      </div>
+    </div>
+
+    <!-- ЭКРАН 3: РЕЗУЛЬТАТ -->
+    <div id="screen-result" class="screen">
+      <div class="result-wrapper">
+        <div class="top-bar">
+          <div class="header-badge">🏁 Попытка завершена</div>
+          <div class="studio-pill">Nana Studio</div>
+        </div>
+
+        <div class="result-mode-tag" id="result-mode-tag">Режим: Классика (Цель 10.00 сек)</div>
+        <div class="result-time-big" id="result-time-big">10.04</div>
+        <div class="diff-pill diff-close" id="diff-pill">Отклонение: +0.04 сек</div>
+
+        <div class="accuracy-bar-wrap">
+          <div class="accuracy-header">
+            <span>Точность попадания</span>
+            <span id="accuracy-percent">99.6%</span>
+          </div>
+          <div class="accuracy-track">
+            <div class="accuracy-fill" id="accuracy-fill"></div>
+          </div>
+        </div>
+
+        <p class="result-comment" id="result-comment">Почти в яблочко! Внутренние часы работают как швейцарский механизм.</p>
+
+        <button id="btn-share" class="btn-primary">📤 Поделиться результатом в чате</button>
+        <button id="btn-retry" class="btn-secondary">Попробовать ещё раз</button>
+
+        <div class="studio-footer">
+          <span>Игра от <strong>Nana Studio</strong></span>
+          <span>@blind_timer_bot</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Открываем Telegram...</div>
+
+  <script>
+    const BOT_USERNAME = "blind_timer_bot";
+    const STUDIO_NAME = "Nana Studio";
+
+    const MODES = {
+      "5": { target: 5.00, hideAt: 2.00, title: "Быстрый спринт (5.00 сек)", short: "5.00 сек" },
+      "10": { target: 10.00, hideAt: 4.00, title: "Классика (10.00 сек)", short: "10.00 сек" },
+      "15": { target: 15.00, hideAt: 5.00, title: "Хардкор (15.00 сек)", short: "15.00 сек" }
+    };
+
+    let selectedModeKey = "5";
+    let isRunning = false;
+    let startTime = 0;
+    let rafId = null;
+    let lastStoppedTime = 0;
+    let lastDiff = 0;
+    let lastAccuracy = 0;
+    let wasHidden = false;
+
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    function triggerHaptic(type = "light") {
+      if (tg && tg.HapticFeedback) {
+        if (type === "success" || type === "error" || type === "warning") {
+          tg.HapticFeedback.notificationOccurred(type);
+        } else {
+          tg.HapticFeedback.impactOccurred(type);
+        }
+      }
+    }
+
+    const screens = {
+      start: document.getElementById("screen-start"),
+      game: document.getElementById("screen-game"),
+      result: document.getElementById("screen-result")
+    };
+
+    function showScreen(name) {
+      Object.values(screens).forEach(s => s.classList.remove("active"));
+      screens[name].classList.add("active");
+    }
+
+    function loadBestRecord() {
+      const saved = localStorage.getItem(`nana_timer_best_${selectedModeKey}`);
+      const el = document.getElementById("best-record");
+      if (saved !== null) {
+        const diff = parseFloat(saved);
+        el.textContent = diff === 0 ? "0.00 сек (ИДЕАЛ!)" : `±${diff.toFixed(2)} сек`;
+      } else {
+        el.textContent = "Пока нет";
+      }
+    }
+
+    // Выбор режима
+    const modeCards = document.querySelectorAll(".mode-card");
+    modeCards.forEach(card => {
+      card.addEventListener("click", () => {
+        modeCards.forEach(c => c.classList.remove("selected"));
+        card.classList.add("selected");
+        selectedModeKey = card.dataset.mode;
+        loadBestRecord();
+        triggerHaptic("light");
+      });
+    });
+
+    loadBestRecord();
+
+    // Переход на игровую арену
+    document.getElementById("btn-go-arena").addEventListener("click", () => {
+      resetArena();
+      showScreen("game");
+      triggerHaptic("medium");
+    });
+
+    document.getElementById("btn-back-menu").addEventListener("click", () => {
+      stopAnimationLoop();
+      isRunning = false;
+      loadBestRecord();
+      showScreen("start");
+      triggerHaptic("light");
+    });
+
+    function resetArena() {
+      stopAnimationLoop();
+      isRunning = false;
+      wasHidden = false;
+      const cfg = MODES[selectedModeKey];
+
+      document.getElementById("game-mode-badge").textContent = `🎯 Цель: ${cfg.short}`;
+      document.getElementById("arena-status-top").textContent = "Нажми Старт и поймай ритм";
+      const display = document.getElementById("timer-display");
+      display.textContent = "0.00";
+      display.classList.remove("hidden-mode");
+      document.getElementById("timer-hint").textContent = `Цифры скроются на ${cfg.hideAt.toFixed(2)} сек`;
+      document.getElementById("visible-progress").style.width = "0%";
+
+      const btn = document.getElementById("btn-action");
+      btn.textContent = "▶ ЗАПУСТИТЬ ТАЙМЕР";
+      btn.className = "btn-primary";
+    }
+
+    function stopAnimationLoop() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+
+    document.getElementById("btn-action").addEventListener("click", () => {
+      if (!isRunning) {
+        startTimer();
+      } else {
+        stopTimer();
+      }
+    });
+
+    function startTimer() {
+      const cfg = MODES[selectedModeKey];
+      isRunning = true;
+      wasHidden = false;
+      startTime = performance.now();
+
+      const btn = document.getElementById("btn-action");
+      btn.textContent = "⏹ СТОП!";
+      btn.className = "btn-stop";
+
+      document.getElementById("arena-status-top").textContent = "Запоминай темп секунд...";
+      triggerHaptic("medium");
+
+      function update(now) {
+        if (!isRunning) return;
+        const elapsedSec = (now - startTime) / 1000;
+        const display = document.getElementById("timer-display");
+        const progressEl = document.getElementById("visible-progress");
+
+        if (elapsedSec < cfg.hideAt) {
+          display.textContent = elapsedSec.toFixed(2);
+          const pct = (elapsedSec / cfg.hideAt) * 100;
+          progressEl.style.width = `${Math.min(100, pct)}%`;
+        } else {
+          if (!wasHidden) {
+            wasHidden = true;
+            display.textContent = "??.??";
+            display.classList.add("hidden-mode");
+            progressEl.style.width = "100%";
+            document.getElementById("arena-status-top").textContent = "Цифры скрыты! Считай в уме...";
+            document.getElementById("timer-hint").textContent = `Останови ровно на ${cfg.short}`;
+            triggerHaptic("light");
+          }
+        }
+
+        // Авто-остановка при сильном переборе (цель + 10 сек)
+        if (elapsedSec >= cfg.target + 10) {
+          stopTimer();
+          return;
+        }
+
+        rafId = requestAnimationFrame(update);
+      }
+
+      rafId = requestAnimationFrame(update);
+    }
+
+    function stopTimer() {
+      if (!isRunning) return;
+      isRunning = false;
+      stopAnimationLoop();
+
+      const cfg = MODES[selectedModeKey];
+      const elapsedSec = (performance.now() - startTime) / 1000;
+      lastStoppedTime = parseFloat(elapsedSec.toFixed(2));
+      lastDiff = parseFloat((lastStoppedTime - cfg.target).toFixed(2));
+      const absDiff = Math.abs(lastDiff);
+
+      // Расчёт точности в процентах
+      const rawAcc = Math.max(0, 100 - (absDiff / cfg.target) * 100);
+      lastAccuracy = parseFloat(rawAcc.toFixed(1));
+
+      // Сохранение лучшего рекорда
+      const prevBest = localStorage.getItem(`nana_timer_best_${selectedModeKey}`);
+      if (prevBest === null || absDiff < parseFloat(prevBest)) {
+        localStorage.setItem(`nana_timer_best_${selectedModeKey}`, absDiff.toFixed(2));
+      }
+
+      if (absDiff <= 0.05) {
+        triggerHaptic("success");
+      } else if (absDiff <= 0.35) {
+        triggerHaptic("warning");
+      } else {
+        triggerHaptic("error");
+      }
+
+      renderResult();
+      showScreen("result");
+    }
+
+    function renderResult() {
+      const cfg = MODES[selectedModeKey];
+      const absDiff = Math.abs(lastDiff);
+      const sign = lastDiff > 0 ? "+" : "";
+
+      document.getElementById("result-mode-tag").textContent = `Испытание: ${cfg.title}`;
+      document.getElementById("result-time-big").textContent = `${lastStoppedTime.toFixed(2)} с`;
+
+      const diffPill = document.getElementById("diff-pill");
+      const commentEl = document.getElementById("result-comment");
+
+      if (absDiff === 0) {
+        diffPill.className = "diff-pill diff-perfect";
+        diffPill.textContent = "🔥 ИДЕАЛЬНО! Ровно 0.00 сек";
+        commentEl.textContent = "Невероятно! Ты попал ровно в цель с точностью до сотой секунды!";
+      } else if (absDiff <= 0.15) {
+        diffPill.className = "diff-pill diff-perfect";
+        diffPill.textContent = `⚡ Снайпер! Отклонение: ${sign}${lastDiff.toFixed(2)} сек`;
+        commentEl.textContent = "Фантастическое чувство времени! Почти абсолютное попадание.";
+      } else if (absDiff <= 0.50) {
+        diffPill.className = "diff-pill diff-close";
+        diffPill.textContent = `✨ Очень близко! Отклонение: ${sign}${lastDiff.toFixed(2)} сек`;
+        commentEl.textContent = "Отличный результат! Совсем чуть-чуть не хватило до идеала.";
+      } else {
+        diffPill.className = "diff-pill diff-miss";
+        diffPill.textContent = `⏱️ Отклонение: ${sign}${lastDiff.toFixed(2)} сек`;
+        commentEl.textContent = lastDiff < 0
+          ? "Ты поспешил! Попробуй считать чуть спокойнее."
+          : "Немного затянул! Попробуй нажать чуть раньше.";
+      }
+
+      document.getElementById("accuracy-percent").textContent = `${lastAccuracy}%`;
+      const fill = document.getElementById("accuracy-fill");
+      fill.style.width = "0%";
+      setTimeout(() => {
+        fill.style.width = `${lastAccuracy}%`;
+      }, 80);
+    }
+
+    // Поделиться результатом в чате
+    document.getElementById("btn-share").addEventListener("click", () => {
+      const cfg = MODES[selectedModeKey];
+      const absDiff = Math.abs(lastDiff);
+      const sign = lastDiff > 0 ? "+" : "";
+      const diffText = absDiff === 0 ? "идеально 0.00 сек" : `отклонение ${sign}${lastDiff.toFixed(2)} сек`;
+
+      const shareText = `⏱️ Я прошёл испытание «${cfg.title}» в Blind Timer от ${STUDIO_NAME}! Мой результат: ${lastStoppedTime.toFixed(2)} сек (${diffText}, точность ${lastAccuracy}%). Сможешь точнее? Проверь себя в @${BOT_USERNAME}`;
+      const botUrl = `https://t.me/${BOT_USERNAME}`;
+      const tgShareLink = `https://t.me/share/url?url=${encodeURIComponent(botUrl)}&text=${encodeURIComponent(shareText)}`;
+
+      triggerHaptic("medium");
+
+      if (tg && tg.openTelegramLink) {
+        tg.openTelegramLink(tgShareLink);
+      } else {
+        window.open(tgShareLink, "_blank");
+        showToast("Открываем окно выбора чата Telegram...");
+      }
+    });
+
+    document.getElementById("btn-retry").addEventListener("click", () => {
+      resetArena();
+      showScreen("game");
+      triggerHaptic("light");
+    });
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2500);
+    }
+  </script>
+</body>
+</html>
